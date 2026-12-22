@@ -1,0 +1,18 @@
+steps:
+# 1. Build the image
+- name: gcr.io/cloud-builders/docker
+  args: ['build', '-t', 'asia-south1-docker.pkg.dev/$PROJECT_ID/hello-repo/hello:$SHORT_SHA', '.']
+# 2. Upload it to Artifact Registry
+- name: gcr.io/cloud-builders/docker
+  args: ['push', 'asia-south1-docker.pkg.dev/$PROJECT_ID/hello-repo/hello:$SHORT_SHA']
+# 3. Put the new image name into the deployment file
+- name: ubuntu
+  args: ['sed', '-i', 's|IMAGE_PLACEHOLDER|asia-south1-docker.pkg.dev/$PROJECT_ID/hello-repo/hello:$SHORT_SHA|', 'k8s/deployment.yaml']
+# 4. Deploy to GKE
+- name: gcr.io/cloud-builders/kubectl
+  args: ['apply', '-f', 'k8s/']
+  env:
+  - CLOUDSDK_COMPUTE_REGION=asia-south1
+  - CLOUDSDK_CONTAINER_CLUSTER=hello-cluster
+options:
+  logging: CLOUD_LOGGING_ONLY
